@@ -1,0 +1,14 @@
+[req]
+distinguished_name = dn
+x509_extensions = v3_req
+prompt = no
+
+[dn]
+CN = aws-load-balancer-webhook-service.proxy-sync-ms.svc
+
+[v3_req]
+subjectAltName = @alt_names
+
+[alt_names]
+DNS.1 = aws-load-balancer-webhook-service.proxy-sync-ms.svc
+DNS.2 = aws-load-balancer-webhook-service.proxy-sync-ms.svc.cluster.local
