@@ -1,0 +1,51 @@
+# Example only. Do not apply until both Services exist.
+# The controller already running in proxy-sync-ms creates both load balancers.
+# Different group.name means a different ALB.
+# The same group.name on two Ingresses means they share one ALB.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app
+  namespace: project-a
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/group.name: project-a
+    alb.ingress.kubernetes.io/load-balancer-name: project-a
+spec:
+  ingressClassName: alb
+  rules:
+  - host: a.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: app
+            port:
+              number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app
+  namespace: project-b
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internal
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/group.name: project-b
+    alb.ingress.kubernetes.io/load-balancer-name: project-b
+spec:
+  ingressClassName: alb
+  rules:
+  - host: b.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: app
+            port:
+              number: 80
