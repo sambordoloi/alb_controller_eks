@@ -21,7 +21,3 @@ resources:
   limits:
     cpu: 500m
     memory: 512Mi
-
-# Example Ingresses. Leave false until the Services exist.
-ingresses:
-  enabled: false

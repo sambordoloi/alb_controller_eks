@@ -1,6 +1,6 @@
 apiVersion: v2
 name: aws-load-balancer-controller
-description: One AWS Load Balancer Controller. Environment settings live in values.yaml.
+description: One AWS Load Balancer Controller. Environment settings live in uat-values.yaml.
 type: application
 version: 0.1.0
 appVersion: v2.8.2
