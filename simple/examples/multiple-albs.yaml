@@ -1,6 +1,5 @@
 # Example only. Do not apply until both Services exist.
-# The controller already running in proxy-sync-ms creates both load balancers.
-# Different group.name means a different ALB.
+# Both Ingresses use class uat-alb-one. Different group.name means a different ALB.
 # The same group.name on two Ingresses means they share one ALB.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -13,7 +12,7 @@ metadata:
     alb.ingress.kubernetes.io/group.name: project-a
     alb.ingress.kubernetes.io/load-balancer-name: project-a
 spec:
-  ingressClassName: alb
+  ingressClassName: uat-alb-one
   rules:
   - host: a.example.com
     http:
@@ -37,7 +36,7 @@ metadata:
     alb.ingress.kubernetes.io/group.name: project-b
     alb.ingress.kubernetes.io/load-balancer-name: project-b
 spec:
-  ingressClassName: alb
+  ingressClassName: uat-alb-one
   rules:
   - host: b.example.com
     http:

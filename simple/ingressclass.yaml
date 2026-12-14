@@ -1,8 +1,8 @@
-# Prod already has this class. Apply this only on a cluster that does not.
+# Class name this controller watches. spec.controller stays ingress.k8s.aws/alb.
 # Separate ALBs use annotation alb.ingress.kubernetes.io/group.name.
 apiVersion: networking.k8s.io/v1
 kind: IngressClass
 metadata:
-  name: alb
+  name: uat-alb-one
 spec:
   controller: ingress.k8s.aws/alb

@@ -169,7 +169,7 @@ spec:
         image: public.ecr.aws/eks/aws-load-balancer-controller:v2.8.2
         args:
         - --cluster-name=CLUSTER_NAME
-        - --ingress-class=alb
+        - --ingress-class=uat-alb-one
         # Uncomment if the controller cannot discover these from the node.
         # - --aws-region=us-east-2
         # - --aws-vpc-id=vpc-08d130cfb5cb2cf93
