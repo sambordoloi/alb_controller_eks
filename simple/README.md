@@ -10,10 +10,7 @@ The prod cluster already runs `aws-load-balancer-controller` in `proxy-sync-ms`,
 
 cert-manager must already be installed. It issues the webhook certificate.
 
-In `simple/controller.yaml` replace:
-
-- `ACCOUNT_ID` in the ServiceAccount role ARN
-- `CLUSTER_NAME` in the container args
+In `simple/controller.yaml` replace `CLUSTER_NAME` in the container args. The ServiceAccount already uses `arn:aws:iam::231322554539:role/AmazonEKSLoadBalancerControllerRole`.
 
 The controller must use an IAM role that can manage Elastic Load Balancing, EC2, and ACM in this cluster. Region and VPC are discovered from the node. Uncomment `--aws-region` and `--aws-vpc-id` in the same args list only if discovery fails.
 
