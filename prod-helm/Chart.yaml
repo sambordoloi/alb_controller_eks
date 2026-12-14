@@ -1,0 +1,6 @@
+apiVersion: v2
+name: aws-load-balancer-controller
+description: Prod AWS Load Balancer Controller for proxy-sync-ms. Settings live in prod-values.yaml.
+type: application
+version: 0.1.0
+appVersion: v2.8.2

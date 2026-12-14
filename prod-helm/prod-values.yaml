@@ -1,0 +1,39 @@
+# Live prod-dc controller in proxy-sync-ms.
+# clusterName is the value running on the Deployment today.
+environment: prod
+clusterName: your-cluster-name
+region: ""
+vpcId: ""
+namespace: proxy-sync-ms
+ingressClass: alb
+replicaCount: 22
+
+serviceAccount:
+  roleArn: ""
+
+nodeSelector:
+  key: apps
+  value: proxysyncms
+
+image:
+  repository: public.ecr.aws/eks/aws-load-balancer-controller
+  tag: v2.8.2
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 200Mi
+  limits:
+    cpu: 200m
+    memory: 500Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 22
+  maxReplicas: 40
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 75
+
+podDisruptionBudget:
+  minAvailable: 20
+  maxUnavailable: 1
