@@ -1,30 +1,19 @@
-# Do not apply this on the prod cluster.
-# Prod already runs aws-load-balancer-controller in proxy-sync-ms.
-# This file is a fresh kube-system install and would replace the prod
-# ClusterRoleBinding and webhook.
-#
-# Replace CLUSTER_NAME, then:
-#   kubectl apply -f simple/crds.yaml
-#   kubectl apply -f simple/controller.yaml
-#   kubectl apply -f simple/ingressclass.yaml
-#
-# cert-manager must already be installed. It issues the webhook certificate.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: aws-load-balancer-controller
-  namespace: kube-system
+  namespace: {{ .Values.namespace }}
   labels:
     app.kubernetes.io/component: controller
     app.kubernetes.io/name: aws-load-balancer-controller
   annotations:
-    eks.amazonaws.com/role-arn: arn:aws:iam::231322554539:role/AmazonEKSLoadBalancerControllerRole
+    eks.amazonaws.com/role-arn: {{ .Values.serviceAccount.roleArn }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: aws-load-balancer-controller-leader-election-role
-  namespace: kube-system
+  namespace: {{ .Values.namespace }}
   labels:
     app.kubernetes.io/name: aws-load-balancer-controller
 rules:
@@ -97,7 +86,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: aws-load-balancer-controller-leader-election-rolebinding
-  namespace: kube-system
+  namespace: {{ .Values.namespace }}
   labels:
     app.kubernetes.io/name: aws-load-balancer-controller
 roleRef:
@@ -107,7 +96,7 @@ roleRef:
 subjects:
 - kind: ServiceAccount
   name: aws-load-balancer-controller
-  namespace: kube-system
+  namespace: {{ .Values.namespace }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -122,13 +111,13 @@ roleRef:
 subjects:
 - kind: ServiceAccount
   name: aws-load-balancer-controller
-  namespace: kube-system
+  namespace: {{ .Values.namespace }}
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: aws-load-balancer-webhook-service
-  namespace: kube-system
+  namespace: {{ .Values.namespace }}
   labels:
     app.kubernetes.io/name: aws-load-balancer-controller
 spec:
@@ -143,12 +132,12 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: aws-load-balancer-controller
-  namespace: kube-system
+  namespace: {{ .Values.namespace }}
   labels:
     app.kubernetes.io/component: controller
     app.kubernetes.io/name: aws-load-balancer-controller
 spec:
-  replicas: 2
+  replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
       app.kubernetes.io/component: controller
@@ -166,13 +155,16 @@ spec:
         fsGroup: 1337
       containers:
       - name: controller
-        image: public.ecr.aws/eks/aws-load-balancer-controller:v2.8.2
+        image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
         args:
-        - --cluster-name=CLUSTER_NAME
-        - --ingress-class=uat-alb-one
-        # Uncomment if the controller cannot discover these from the node.
-        # - --aws-region=us-east-2
-        # - --aws-vpc-id=vpc-08d130cfb5cb2cf93
+        - --cluster-name={{ .Values.clusterName }}
+        - --ingress-class={{ .Values.ingressClass }}
+        {{ if .Values.region }}
+        - --aws-region={{ .Values.region }}
+        {{ end }}
+        {{ if .Values.vpcId }}
+        - --aws-vpc-id={{ .Values.vpcId }}
+        {{ end }}
         ports:
         - name: webhook-server
           containerPort: 9443
@@ -186,12 +178,7 @@ spec:
           timeoutSeconds: 10
           failureThreshold: 2
         resources:
-          requests:
-            cpu: 200m
-            memory: 256Mi
-          limits:
-            cpu: 500m
-            memory: 512Mi
+          {{- toYaml .Values.resources | nindent 10 }}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
@@ -210,7 +197,7 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: aws-load-balancer-controller
-  namespace: kube-system
+  namespace: {{ .Values.namespace }}
 spec:
   maxUnavailable: 1
   selector:
@@ -221,7 +208,7 @@ apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   name: aws-load-balancer-selfsigned-issuer
-  namespace: kube-system
+  namespace: {{ .Values.namespace }}
   labels:
     app.kubernetes.io/name: aws-load-balancer-controller
 spec:
@@ -231,14 +218,14 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: aws-load-balancer-serving-cert
-  namespace: kube-system
+  namespace: {{ .Values.namespace }}
   labels:
     app.kubernetes.io/name: aws-load-balancer-controller
 spec:
   secretName: aws-load-balancer-webhook-tls
   dnsNames:
-  - aws-load-balancer-webhook-service.kube-system.svc
-  - aws-load-balancer-webhook-service.kube-system.svc.cluster.local
+  - aws-load-balancer-webhook-service.{{ .Values.namespace }}.svc
+  - aws-load-balancer-webhook-service.{{ .Values.namespace }}.svc.cluster.local
   issuerRef:
     kind: Issuer
     name: aws-load-balancer-selfsigned-issuer
@@ -250,7 +237,7 @@ metadata:
   labels:
     app.kubernetes.io/name: aws-load-balancer-controller
   annotations:
-    cert-manager.io/inject-ca-from: kube-system/aws-load-balancer-serving-cert
+    cert-manager.io/inject-ca-from: {{ .Values.namespace }}/aws-load-balancer-serving-cert
 webhooks:
 - name: mservice.elbv2.k8s.aws
   admissionReviewVersions: ["v1beta1"]
@@ -259,7 +246,7 @@ webhooks:
   clientConfig:
     service:
       name: aws-load-balancer-webhook-service
-      namespace: kube-system
+      namespace: {{ .Values.namespace }}
       path: /mutate-v1-service
   objectSelector:
     matchExpressions:
@@ -278,7 +265,7 @@ webhooks:
   clientConfig:
     service:
       name: aws-load-balancer-webhook-service
-      namespace: kube-system
+      namespace: {{ .Values.namespace }}
       path: /mutate-v1-pod
   namespaceSelector:
     matchExpressions:
@@ -302,7 +289,7 @@ webhooks:
   clientConfig:
     service:
       name: aws-load-balancer-webhook-service
-      namespace: kube-system
+      namespace: {{ .Values.namespace }}
       path: /mutate-elbv2-k8s-aws-v1beta1-targetgroupbinding
   rules:
   - apiGroups: ["elbv2.k8s.aws"]
@@ -317,7 +304,7 @@ metadata:
   labels:
     app.kubernetes.io/name: aws-load-balancer-controller
   annotations:
-    cert-manager.io/inject-ca-from: kube-system/aws-load-balancer-serving-cert
+    cert-manager.io/inject-ca-from: {{ .Values.namespace }}/aws-load-balancer-serving-cert
 webhooks:
 - name: vingressclassparams.elbv2.k8s.aws
   admissionReviewVersions: ["v1beta1"]
@@ -326,7 +313,7 @@ webhooks:
   clientConfig:
     service:
       name: aws-load-balancer-webhook-service
-      namespace: kube-system
+      namespace: {{ .Values.namespace }}
       path: /validate-elbv2-k8s-aws-v1beta1-ingressclassparams
   objectSelector:
     matchExpressions:
@@ -345,7 +332,7 @@ webhooks:
   clientConfig:
     service:
       name: aws-load-balancer-webhook-service
-      namespace: kube-system
+      namespace: {{ .Values.namespace }}
       path: /validate-elbv2-k8s-aws-v1beta1-targetgroupbinding
   rules:
   - apiGroups: ["elbv2.k8s.aws"]
@@ -360,7 +347,7 @@ webhooks:
   clientConfig:
     service:
       name: aws-load-balancer-webhook-service
-      namespace: kube-system
+      namespace: {{ .Values.namespace }}
       path: /validate-networking-v1-ingress
   rules:
   - apiGroups: ["networking.k8s.io"]

@@ -1,28 +1,28 @@
 # Apply the simple install
 
-One AWS Load Balancer Controller per cluster. Many apps share it. Each app gets its own ALB from its own Ingress and a distinct `alb.ingress.kubernetes.io/group.name`.
+One AWS Load Balancer Controller per cluster. Environment settings are in `values.yaml`. The templates read the cluster name, region, VPC, IAM role, namespace, and ingress class from that file.
+
+`values.yaml` is the UAT environment: cluster `eks-uat`, region `us-east-2`, VPC `vpc-08d130cfb5cb2cf93`, ingress class `uat-alb-one`, and role `AmazonEKSLoadBalancerControllerRole`.
+
+For another environment, copy `values.yaml`, change those fields, and pass the copy with `-f`.
 
 ## Prod cluster
 
-The prod cluster already runs `aws-load-balancer-controller` in `proxy-sync-ms`, and that controller watches the class `alb`. Do not apply these files there. `controller.yaml` would replace that controller's permissions and webhook, and Ingresses with class `uat-alb-one` are not reconciled by the prod controller.
+The prod cluster already runs `aws-load-balancer-controller` in `proxy-sync-ms`, and that controller watches the class `alb`. Do not install this chart there. It would replace that controller's permissions and webhook.
 
-## New cluster
+## Install on UAT
 
 cert-manager must already be installed. It issues the webhook certificate.
-
-In `simple/controller.yaml` replace `CLUSTER_NAME` in the container args. The ServiceAccount already uses `arn:aws:iam::231322554539:role/AmazonEKSLoadBalancerControllerRole`.
-
-The controller must use an IAM role that can manage Elastic Load Balancing, EC2, and ACM in this cluster. Region and VPC are discovered from the node. Uncomment `--aws-region` and `--aws-vpc-id` in the same args list only if discovery fails.
 
 From the repo root:
 
 ```bash
-kubectl apply -f simple/crds.yaml
-kubectl apply -f simple/controller.yaml
-kubectl apply -f simple/ingressclass.yaml
+helm upgrade --install aws-load-balancer-controller simple \
+  --namespace kube-system \
+  -f simple/values.yaml
 ```
 
-`crds.yaml` is installed once per cluster. The Deployment runs 2 replicas in `kube-system`. One pod leads and reconciles Ingresses. The other is a standby.
+Helm installs `crds/` once, then the ServiceAccount, RBAC, Deployment, webhook, and IngressClass. The Deployment runs 2 replicas. One pod leads and reconciles Ingresses. The other is a standby.
 
 Check the controller:
 
@@ -31,10 +31,4 @@ kubectl -n kube-system rollout status deploy/aws-load-balancer-controller
 kubectl -n kube-system logs deploy/aws-load-balancer-controller
 ```
 
-After the app Services exist, edit the namespace, host, Service name, and `group.name` in `examples/multiple-albs.yaml`, then apply it:
-
-```bash
-kubectl apply -f simple/examples/multiple-albs.yaml
-```
-
-Use a different `alb.ingress.kubernetes.io/group.name` for each ALB. Ingresses that share a group name share one ALB. Every Ingress uses `ingressClassName: uat-alb-one`.
+After the app Services exist, set `ingresses.enabled: true` in `values.yaml` and run the same `helm upgrade` command. Each Ingress uses `ingressClassName` from `values.yaml`. A different `alb.ingress.kubernetes.io/group.name` creates a different ALB. The same group name shares one ALB.

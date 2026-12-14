@@ -1,0 +1,27 @@
+# UAT. Copy this file for another environment and change these fields.
+environment: uat
+clusterName: eks-uat
+region: us-east-2
+vpcId: vpc-08d130cfb5cb2cf93
+namespace: kube-system
+ingressClass: uat-alb-one
+replicaCount: 2
+
+serviceAccount:
+  roleArn: arn:aws:iam::231322554539:role/AmazonEKSLoadBalancerControllerRole
+
+image:
+  repository: public.ecr.aws/eks/aws-load-balancer-controller
+  tag: v2.8.2
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Example Ingresses. Leave false until the Services exist.
+ingresses:
+  enabled: false
